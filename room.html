@@ -1,13 +1,4 @@
 <!DOCTYPE html>
-<!--
-Created using JS Bin
-http://jsbin.com
-
-Copyright (c) 2026 by anonymous (http://jsbin.com/mijekebiju/2/edit)
-
-Released under the MIT license: http://jsbin.mit-license.org
--->
-<meta name="robots" content="noindex">
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -150,17 +141,17 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 // ============ СЦЕНА ============
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1a1a2e);
-scene.fog = new THREE.Fog(0x1a1a2e, 40, 80);
+scene.fog = new THREE.Fog(0x1a1a2e, 50, 100);
 
 // ============ КАМЕРА (ИЗОМЕТРИЯ) ============
 const aspect = window.innerWidth / window.innerHeight;
-const frustum = 14;
+const frustum = 18;
 const camera = new THREE.OrthographicCamera(
   -frustum * aspect, frustum * aspect,
   frustum, -frustum,
   0.1, 1000
 );
-camera.position.set(20, 20, 20);
+camera.position.set(25, 25, 25);
 camera.lookAt(0, 0, 0);
 
 // ============ РЕНДЕРЕР ============
@@ -196,6 +187,7 @@ const mat = {
   wallAccent: new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness: 0.9 }),
   wood: new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 }),
   woodLight: new THREE.MeshStandardMaterial({ color: 0x9c7a4a, roughness: 0.7 }),
+  woodDark: new THREE.MeshStandardMaterial({ color: 0x4a3020, roughness: 0.7 }),
   metal: new THREE.MeshStandardMaterial({ color: 0x888899, roughness: 0.3, metalness: 0.7 }),
   black: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }),
   white: new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }),
@@ -220,13 +212,16 @@ const mat = {
   book2: new THREE.MeshStandardMaterial({ color: 0x4040c0, roughness: 0.8 }),
   book3: new THREE.MeshStandardMaterial({ color: 0x40a040, roughness: 0.8 }),
   book4: new THREE.MeshStandardMaterial({ color: 0xc0a040, roughness: 0.8 }),
+  ps5: new THREE.MeshStandardMaterial({ color: 0xf5f5f5, roughness: 0.4 }),
+  tv: new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3 }),
+  laptop: new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.4, metalness: 0.6 }),
 };
 
 // ============ КОМНАТА ============
 const room = new THREE.Group();
 scene.add(room);
 
-const W = 10, H = 5, D = 10; // размеры комнаты
+const W = 14, H = 6, D = 14; // УВЕЛИЧЕННЫЕ размеры комнаты
 
 // Пол
 const floor = new THREE.Mesh(
@@ -238,7 +233,7 @@ floor.receiveShadow = true;
 room.add(floor);
 
 // Паркетные полосы
-for (let i = -4; i <= 4; i++) {
+for (let i = -6; i <= 6; i++) {
   const strip = new THREE.Mesh(
     new THREE.BoxGeometry(0.05, 0.31, D),
     mat.floorDark
@@ -332,7 +327,7 @@ pillow2.position.set(0.7, 1.05, -1.4);
 pillow2.rotation.x = 0.1;
 bed.add(pillow2);
 
-bed.position.set(-2.5, 0, -2);
+bed.position.set(-3.5, 0, -3);
 room.add(bed);
 
 // --- СТОЛ ---
@@ -349,7 +344,7 @@ const leg2 = leg1.clone(); leg2.position.set(1.6, 0.7, -0.6); desk.add(leg2);
 const leg3 = leg1.clone(); leg3.position.set(-1.6, 0.7, 0.6); desk.add(leg3);
 const leg4 = leg1.clone(); leg4.position.set(1.6, 0.7, 0.6); desk.add(leg4);
 
-desk.position.set(2.5, 0, -3.5);
+desk.position.set(3.5, 0, -4.5);
 room.add(desk);
 
 // --- МОНИТОРЫ ---
@@ -363,21 +358,33 @@ monitor1.add(stand1);
 const base1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.3), mat.black);
 base1.position.y = 1.48;
 monitor1.add(base1);
-monitor1.position.set(2, 0, -3.7);
+monitor1.position.set(2.8, 0, -4.7);
 room.add(monitor1);
 
 const monitor2 = monitor1.clone();
-monitor2.position.set(3.2, 0, -3.7);
+monitor2.position.set(4.2, 0, -4.7);
 room.add(monitor2);
 
 // --- КЛАВИАТУРА И МЫШЬ ---
 const keyboard = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.4), mat.black);
-keyboard.position.set(2.5, 1.5, -3.2);
+keyboard.position.set(3.5, 1.5, -4.2);
 room.add(keyboard);
 
 const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.3), mat.black);
-mouse.position.set(3.4, 1.5, -3.2);
+mouse.position.set(4.4, 1.5, -4.2);
 room.add(mouse);
+
+// --- НОУТБУК (КОМПЬЮТЕР) ---
+const laptop = new THREE.Group();
+const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.8), mat.laptop);
+laptopBase.position.y = 1.5;
+laptop.add(laptopBase);
+const laptopScreen = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.7, 0.05), mat.screen);
+laptopScreen.position.set(0, 1.85, -0.35);
+laptopScreen.rotation.x = -0.3;
+laptop.add(laptopScreen);
+laptop.position.set(2, 0, -4.5);
+room.add(laptop);
 
 // --- СТУЛ ---
 const chair = new THREE.Group();
@@ -390,12 +397,43 @@ chair.add(backrest);
 const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8), mat.metal);
 chairBase.position.y = 0.5;
 chair.add(chairBase);
-chair.position.set(2.5, 0, -2);
+chair.position.set(3.5, 0, -3);
 room.add(chair);
+
+// --- ТВ ТУМБА ---
+const tvStand = new THREE.Mesh(new THREE.BoxGeometry(3, 0.8, 0.8), mat.woodDark);
+tvStand.position.set(-3.5, 0.4, 5);
+tvStand.castShadow = true;
+room.add(tvStand);
+
+// --- ТЕЛЕВИЗОР ---
+const tv = new THREE.Group();
+const tvScreen = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.4, 0.1), mat.tv);
+tvScreen.position.y = 1.5;
+tv.add(tvScreen);
+const tvScreenInner = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.3, 0.05), mat.screen);
+tvScreenInner.position.y = 1.5;
+tv.add(tvScreenInner);
+const tvStand2 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), mat.black);
+tvStand2.position.y = 0.95;
+tv.add(tvStand2);
+tv.position.set(-3.5, 0, 5);
+room.add(tv);
+
+// --- PLAYSTATION 5 ---
+const ps5 = new THREE.Group();
+const ps5Body = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.6, 0.15), mat.ps5);
+ps5Body.position.y = 1.1;
+ps5.add(ps5Body);
+const ps5Detail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.55, 0.02), mat.black);
+ps5Detail.position.set(0, 1.1, 0.08);
+ps5.add(ps5Detail);
+ps5.position.set(-2.2, 0, 5);
+room.add(ps5);
 
 // --- ПОЛКА НА СТЕНЕ ---
 const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.15, 0.6), mat.woodLight);
-shelf.position.set(-2.5, 2.5, -4.85);
+shelf.position.set(-3.5, 3, -6.85);
 shelf.castShadow = true;
 room.add(shelf);
 
@@ -403,29 +441,29 @@ room.add(shelf);
 const bookColors = [mat.book1, mat.book2, mat.book3, mat.book4, mat.book1, mat.book3];
 for (let i = 0; i < 6; i++) {
   const book = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.4), bookColors[i]);
-  book.position.set(-3.3 + i * 0.3, 2.85, -4.85);
+  book.position.set(-4.3 + i * 0.3, 3.35, -6.85);
   room.add(book);
 }
 
 // Фигурка на полке
 const figure = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.4, 8), mat.purple);
-figure.position.set(-1.8, 2.75, -4.85);
+figure.position.set(-2.8, 3.25, -6.85);
 room.add(figure);
 const figureHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), mat.orange);
-figureHead.position.set(-1.8, 3.1, -4.85);
+figureHead.position.set(-2.8, 3.6, -6.85);
 room.add(figureHead);
 
 // --- ПОСТЕРЫ ---
 const poster1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster1);
-poster1.position.set(-3.5, 3, -4.85);
+poster1.position.set(-4.5, 3.5, -6.85);
 room.add(poster1);
 
 const poster2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster2);
-poster2.position.set(-1.8, 3, -4.85);
+poster2.position.set(-2.8, 3.5, -6.85);
 room.add(poster2);
 
 const poster3 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster3);
-poster3.position.set(3.5, 3, -4.85);
+poster3.position.set(4.5, 3.5, -6.85);
 room.add(poster3);
 
 // --- СKEЙТБОРД ---
@@ -437,38 +475,82 @@ wheel1.rotation.z = Math.PI / 2;
 wheel1.position.set(0, -0.1, -0.7);
 skateboard.add(wheel1);
 const wheel2 = wheel1.clone(); wheel2.position.z = 0.7; skateboard.add(wheel2);
-skateboard.position.set(-4.5, 0.5, 0);
+skateboard.position.set(-6, 0.5, 1);
 skateboard.rotation.z = 0.1;
 room.add(skateboard);
 
-// --- РАСТЕНИЕ ---
-const plant = new THREE.Group();
-const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 16), mat.red);
-pot.position.y = 0.25;
-plant.add(pot);
-const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), mat.green);
-leaves.position.y = 0.8;
-plant.add(leaves);
-const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), mat.greenDark);
-leaf1.position.set(0.3, 1, 0.2);
-plant.add(leaf1);
-plant.position.set(4, 0, 3);
-room.add(plant);
+// --- РАСТЕНИЯ ---
+// Растение 1 (большое)
+const plant1 = new THREE.Group();
+const pot1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.35, 0.6, 16), mat.red);
+pot1.position.y = 0.3;
+plant1.add(pot1);
+const leaves1 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 16), mat.green);
+leaves1.position.y = 1;
+plant1.add(leaves1);
+const leaf1a = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), mat.greenDark);
+leaf1a.position.set(0.4, 1.2, 0.3);
+plant1.add(leaf1a);
+plant1.position.set(5.5, 0, 4);
+room.add(plant1);
+
+// Растение 2 (маленькое на полке)
+const plant2 = new THREE.Group();
+const pot2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.18, 0.3, 16), mat.orange);
+pot2.position.y = 3.15;
+plant2.add(pot2);
+const leaves2 = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), mat.green);
+leaves2.position.y = 3.4;
+plant2.add(leaves2);
+plant2.position.set(-1.5, 0, -6.85);
+room.add(plant2);
+
+// Растение 3 (кактус)
+const plant3 = new THREE.Group();
+const pot3 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.4, 16), mat.blue);
+pot3.position.y = 0.2;
+plant3.add(pot3);
+const cactus = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.8, 8), mat.greenDark);
+cactus.position.y = 0.6;
+plant3.add(cactus);
+const cactusArm = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.4, 8), mat.greenDark);
+cactusArm.position.set(0.2, 0.7, 0);
+cactusArm.rotation.z = -0.5;
+plant3.add(cactusArm);
+plant3.position.set(-5.5, 0, 5);
+room.add(plant3);
+
+// Растение 4 (большое в углу)
+const plant4 = new THREE.Group();
+const pot4 = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.4, 0.7, 16), mat.purple);
+pot4.position.y = 0.35;
+plant4.add(pot4);
+const leaves4 = new THREE.Mesh(new THREE.SphereGeometry(0.7, 16, 16), mat.green);
+leaves4.position.y = 1.2;
+plant4.add(leaves4);
+const leaf4a = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), mat.greenDark);
+leaf4a.position.set(-0.5, 1.4, 0.4);
+plant4.add(leaf4a);
+const leaf4b = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 16), mat.green);
+leaf4b.position.set(0.5, 1.5, -0.3);
+plant4.add(leaf4b);
+plant4.position.set(5.5, 0, -5);
+room.add(plant4);
 
 // --- КОВЁР ---
-const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.05, 32), mat.rug);
+const rug = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 0.05, 32), mat.rug);
 rug.position.set(0, 0.03, 1);
 rug.receiveShadow = true;
 room.add(rug);
 
 // --- ОДЕЖДА НА ПОЛУ ---
 const clothes1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.6), mat.clothes);
-clothes1.position.set(-1, 0.05, 2);
+clothes1.position.set(-1, 0.05, 3);
 clothes1.rotation.y = 0.3;
 room.add(clothes1);
 
 const clothes2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.5), mat.clothes2);
-clothes2.position.set(-0.5, 0.05, 2.5);
+clothes2.position.set(-0.5, 0.05, 3.5);
 clothes2.rotation.y = -0.5;
 room.add(clothes2);
 
@@ -483,7 +565,7 @@ lamp.add(lampPole);
 const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 16, 1, true), mat.orange);
 lampShade.position.y = 2;
 lamp.add(lampShade);
-lamp.position.set(-4, 0, 3);
+lamp.position.set(-5.5, 0, 4);
 room.add(lamp);
 
 // --- НАУШНИКИ НА СТОЛЕ ---
@@ -495,15 +577,15 @@ const ear1 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16), mat
 ear1.position.set(-0.25, 1.5, 0);
 headphones.add(ear1);
 const ear2 = ear1.clone(); ear2.position.x = 0.25; headphones.add(ear2);
-headphones.position.set(1.5, 0, -3.5);
+headphones.position.set(2, 0, -4.5);
 room.add(headphones);
 
 // --- КРУЖКА ---
 const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 16), mat.white);
-mug.position.set(1.2, 1.6, -3.5);
+mug.position.set(1.5, 1.6, -4.5);
 room.add(mug);
 const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 16, Math.PI), mat.white);
-mugHandle.position.set(1.35, 1.6, -3.5);
+mugHandle.position.set(1.65, 1.6, -4.5);
 mugHandle.rotation.z = Math.PI / 2;
 room.add(mugHandle);
 
@@ -512,41 +594,51 @@ const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
 scene.add(ambientLight);
 
 const mainLight = new THREE.DirectionalLight(0xfff0d0, 1);
-mainLight.position.set(10, 15, 10);
+mainLight.position.set(15, 20, 15);
 mainLight.castShadow = true;
 mainLight.shadow.mapSize.width = 2048;
 mainLight.shadow.mapSize.height = 2048;
-mainLight.shadow.camera.left = -15;
-mainLight.shadow.camera.right = 15;
-mainLight.shadow.camera.top = 15;
-mainLight.shadow.camera.bottom = -15;
+mainLight.shadow.camera.left = -20;
+mainLight.shadow.camera.right = 20;
+mainLight.shadow.camera.top = 20;
+mainLight.shadow.camera.bottom = -20;
 scene.add(mainLight);
 
 // Неоновые источники света
-const pinkLight = new THREE.PointLight(0xff40a0, 2, 15);
-pinkLight.position.set(0, 4.5, -4);
+const pinkLight = new THREE.PointLight(0xff40a0, 2, 20);
+pinkLight.position.set(0, 5.5, -6);
 scene.add(pinkLight);
 
-const blueLight = new THREE.PointLight(0x40a0ff, 2, 15);
-blueLight.position.set(-4, 4.5, 0);
+const blueLight = new THREE.PointLight(0x40a0ff, 2, 20);
+blueLight.position.set(-6, 5.5, 0);
 scene.add(blueLight);
 
-const pinkLight2 = new THREE.PointLight(0xff40a0, 1.5, 12);
-pinkLight2.position.set(4, 4.5, 0);
+const pinkLight2 = new THREE.PointLight(0xff40a0, 1.5, 18);
+pinkLight2.position.set(6, 5.5, 0);
 scene.add(pinkLight2);
 
-const lampLight = new THREE.PointLight(0xffaa40, 1.5, 8);
-lampLight.position.set(-4, 2.5, 3);
+const lampLight = new THREE.PointLight(0xffaa40, 1.5, 10);
+lampLight.position.set(-5.5, 2.5, 4);
 scene.add(lampLight);
 
 // Свет от мониторов
-const screenLight1 = new THREE.PointLight(0x4080ff, 1, 5);
-screenLight1.position.set(2, 2, -3.5);
+const screenLight1 = new THREE.PointLight(0x4080ff, 1, 6);
+screenLight1.position.set(2.8, 2.5, -4.5);
 scene.add(screenLight1);
 
-const screenLight2 = new THREE.PointLight(0x4080ff, 1, 5);
-screenLight2.position.set(3.2, 2, -3.5);
+const screenLight2 = new THREE.PointLight(0x4080ff, 1, 6);
+screenLight2.position.set(4.2, 2.5, -4.5);
 scene.add(screenLight2);
+
+// Свет от ноутбука
+const laptopLight = new THREE.PointLight(0x4080ff, 0.8, 5);
+laptopLight.position.set(2, 2.2, -4.5);
+scene.add(laptopLight);
+
+// Свет от телевизора
+const tvLight = new THREE.PointLight(0x4080ff, 1.5, 8);
+tvLight.position.set(-3.5, 2, 5);
+scene.add(tvLight);
 
 // ============ ПЕРЕКЛЮЧЕНИЕ СТЕН ============
 const walls = {
@@ -593,6 +685,5 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"480c9d8468c44ad3bed3c74fbcc6d6f3","r":1,"spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
