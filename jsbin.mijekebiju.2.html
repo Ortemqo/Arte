@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/mijekebiju/2/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Isometric Teen Room</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { overflow: hidden; background: #1a1a2e; font-family: 'Segoe UI', sans-serif; }
+  canvas { display: block; }
+
+  #ui {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(20, 20, 35, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 20px;
+    color: #fff;
+    min-width: 220px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  #ui h3 {
+    margin-bottom: 15px;
+    font-size: 16px;
+    color: #e0e0ff;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 10px;
+  }
+  .option {
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    margin: 6px 0;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+  }
+  .option:hover { background: rgba(255,255,255,0.1); }
+  .option.active {
+    background: rgba(100, 200, 255, 0.15);
+    border-color: rgba(100, 200, 255, 0.4);
+  }
+  .option input { display: none; }
+  .dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.3);
+    margin-right: 10px;
+    position: relative;
+    flex-shrink: 0;
+  }
+  .option.active .dot { border-color: #64c8ff; }
+  .option.active .dot::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #64c8ff;
+  }
+  .label { font-size: 14px; }
+
+  #info {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    background: rgba(20, 20, 35, 0.85);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: #fff;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  #info kbd {
+    background: rgba(255,255,255,0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+  }
+
+  #title {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    color: #fff;
+    font-size: 20px;
+    font-weight: 600;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+
+<div id="title">🛏️ Isometric Teen Room</div>
+
+<div id="ui">
+  <h3>🏠 Видимость стен</h3>
+  <label class="option active" data-mode="all">
+    <input type="radio" name="walls" value="all" checked>
+    <span class="dot"></span>
+    <span class="label">Все 4 стены</span>
+  </label>
+  <label class="option" data-mode="back">
+    <input type="radio" name="walls" value="back">
+    <span class="dot"></span>
+    <span class="label">Только задник</span>
+  </label>
+  <label class="option" data-mode="floor">
+    <input type="radio" name="walls" value="floor">
+    <span class="dot"></span>
+    <span class="label">Только пол</span>
+  </label>
+</div>
+
+<div id="info">
+  <div>🖱️ <kbd>ЛКМ</kbd> — вращение</div>
+  <div>🔍 <kbd>Колёсико</kbd> — зум</div>
+  <div>✋ <kbd>ПКМ</kbd> — перетаскивание</div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============ СЦЕНА ============
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1a2e);
+scene.fog = new THREE.Fog(0x1a1a2e, 40, 80);
+
+// ============ КАМЕРА (ИЗОМЕТРИЯ) ============
+const aspect = window.innerWidth / window.innerHeight;
+const frustum = 14;
+const camera = new THREE.OrthographicCamera(
+  -frustum * aspect, frustum * aspect,
+  frustum, -frustum,
+  0.1, 1000
+);
+camera.position.set(20, 20, 20);
+camera.lookAt(0, 0, 0);
+
+// ============ РЕНДЕРЕР ============
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+document.body.appendChild(renderer.domElement);
+
+// ============ КОНТРОЛЛЕР ============
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enableRotate = true;
+controls.enableZoom = true;
+controls.enablePan = true;
+controls.mouseButtons = {
+  LEFT: THREE.MOUSE.ROTATE,
+  MIDDLE: THREE.MOUSE.DOLLY,
+  RIGHT: THREE.MOUSE.PAN
+};
+controls.minZoom = 0.5;
+controls.maxZoom = 3;
+
+// ============ МАТЕРИАЛЫ ============
+const mat = {
+  floor: new THREE.MeshStandardMaterial({ color: 0x8b6f47, roughness: 0.8 }),
+  floorDark: new THREE.MeshStandardMaterial({ color: 0x6b5235, roughness: 0.8 }),
+  wall: new THREE.MeshStandardMaterial({ color: 0x3a3a4a, roughness: 0.9 }),
+  wallAccent: new THREE.MeshStandardMaterial({ color: 0x2a2a3a, roughness: 0.9 }),
+  wood: new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.7 }),
+  woodLight: new THREE.MeshStandardMaterial({ color: 0x9c7a4a, roughness: 0.7 }),
+  metal: new THREE.MeshStandardMaterial({ color: 0x888899, roughness: 0.3, metalness: 0.7 }),
+  black: new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }),
+  white: new THREE.MeshStandardMaterial({ color: 0xf0f0f0, roughness: 0.6 }),
+  pink: new THREE.MeshStandardMaterial({ color: 0xd4a0c0, roughness: 0.8 }),
+  pinkDark: new THREE.MeshStandardMaterial({ color: 0x9a6080, roughness: 0.8 }),
+  blue: new THREE.MeshStandardMaterial({ color: 0x4a6fa5, roughness: 0.8 }),
+  green: new THREE.MeshStandardMaterial({ color: 0x4a7a4a, roughness: 0.8 }),
+  greenDark: new THREE.MeshStandardMaterial({ color: 0x2a4a2a, roughness: 0.8 }),
+  red: new THREE.MeshStandardMaterial({ color: 0xc04040, roughness: 0.7 }),
+  orange: new THREE.MeshStandardMaterial({ color: 0xd08040, roughness: 0.7 }),
+  purple: new THREE.MeshStandardMaterial({ color: 0x8040a0, roughness: 0.7 }),
+  screen: new THREE.MeshStandardMaterial({ color: 0x2040a0, emissive: 0x2040a0, emissiveIntensity: 0.5 }),
+  neonPink: new THREE.MeshStandardMaterial({ color: 0xff40a0, emissive: 0xff40a0, emissiveIntensity: 2 }),
+  neonBlue: new THREE.MeshStandardMaterial({ color: 0x40a0ff, emissive: 0x40a0ff, emissiveIntensity: 2 }),
+  poster1: new THREE.MeshStandardMaterial({ color: 0x6020a0, roughness: 0.9 }),
+  poster2: new THREE.MeshStandardMaterial({ color: 0xa02060, roughness: 0.9 }),
+  poster3: new THREE.MeshStandardMaterial({ color: 0x20a0a0, roughness: 0.9 }),
+  rug: new THREE.MeshStandardMaterial({ color: 0xc0a080, roughness: 1 }),
+  clothes: new THREE.MeshStandardMaterial({ color: 0x4040a0, roughness: 0.9 }),
+  clothes2: new THREE.MeshStandardMaterial({ color: 0x804040, roughness: 0.9 }),
+  book1: new THREE.MeshStandardMaterial({ color: 0xc04040, roughness: 0.8 }),
+  book2: new THREE.MeshStandardMaterial({ color: 0x4040c0, roughness: 0.8 }),
+  book3: new THREE.MeshStandardMaterial({ color: 0x40a040, roughness: 0.8 }),
+  book4: new THREE.MeshStandardMaterial({ color: 0xc0a040, roughness: 0.8 }),
+};
+
+// ============ КОМНАТА ============
+const room = new THREE.Group();
+scene.add(room);
+
+const W = 10, H = 5, D = 10; // размеры комнаты
+
+// Пол
+const floor = new THREE.Mesh(
+  new THREE.BoxGeometry(W, 0.3, D),
+  mat.floor
+);
+floor.position.y = -0.15;
+floor.receiveShadow = true;
+room.add(floor);
+
+// Паркетные полосы
+for (let i = -4; i <= 4; i++) {
+  const strip = new THREE.Mesh(
+    new THREE.BoxGeometry(0.05, 0.31, D),
+    mat.floorDark
+  );
+  strip.position.set(i * 1.1, -0.15, 0);
+  room.add(strip);
+}
+
+// Стены
+const wallThick = 0.2;
+const backWall = new THREE.Mesh(
+  new THREE.BoxGeometry(W, H, wallThick),
+  mat.wall
+);
+backWall.position.set(0, H/2, -D/2);
+backWall.receiveShadow = true;
+room.add(backWall);
+
+const leftWall = new THREE.Mesh(
+  new THREE.BoxGeometry(wallThick, H, D),
+  mat.wall
+);
+leftWall.position.set(-W/2, H/2, 0);
+leftWall.receiveShadow = true;
+room.add(leftWall);
+
+const rightWall = new THREE.Mesh(
+  new THREE.BoxGeometry(wallThick, H, D),
+  mat.wall
+);
+rightWall.position.set(W/2, H/2, 0);
+rightWall.receiveShadow = true;
+room.add(rightWall);
+
+const frontWall = new THREE.Mesh(
+  new THREE.BoxGeometry(W, H, wallThick),
+  mat.wallAccent
+);
+frontWall.position.set(0, H/2, D/2);
+frontWall.receiveShadow = true;
+room.add(frontWall);
+
+// Неоновая подсветка по верху стен
+const neonBack = new THREE.Mesh(
+  new THREE.BoxGeometry(W - 0.4, 0.1, 0.1),
+  mat.neonPink
+);
+neonBack.position.set(0, H - 0.3, -D/2 + 0.15);
+room.add(neonBack);
+
+const neonLeft = new THREE.Mesh(
+  new THREE.BoxGeometry(0.1, 0.1, D - 0.4),
+  mat.neonBlue
+);
+neonLeft.position.set(-W/2 + 0.15, H - 0.3, 0);
+room.add(neonLeft);
+
+const neonRight = new THREE.Mesh(
+  new THREE.BoxGeometry(0.1, 0.1, D - 0.4),
+  mat.neonPink
+);
+neonRight.position.set(W/2 - 0.15, H - 0.3, 0);
+room.add(neonRight);
+
+// ============ МЕБЕЛЬ ============
+
+// --- КРОВАТЬ ---
+const bed = new THREE.Group();
+const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(3, 0.4, 4), mat.wood);
+bedFrame.position.y = 0.2;
+bedFrame.castShadow = true;
+bed.add(bedFrame);
+
+const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.5, 3.8), mat.white);
+mattress.position.y = 0.65;
+mattress.castShadow = true;
+bed.add(mattress);
+
+const blanket = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.3, 2.5), mat.pink);
+blanket.position.set(0, 0.95, 0.5);
+blanket.castShadow = true;
+bed.add(blanket);
+
+const pillow1 = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 0.8), mat.white);
+pillow1.position.set(-0.7, 1.05, -1.4);
+pillow1.rotation.x = 0.1;
+bed.add(pillow1);
+
+const pillow2 = new THREE.Mesh(new THREE.BoxGeometry(1, 0.3, 0.8), mat.pinkDark);
+pillow2.position.set(0.7, 1.05, -1.4);
+pillow2.rotation.x = 0.1;
+bed.add(pillow2);
+
+bed.position.set(-2.5, 0, -2);
+room.add(bed);
+
+// --- СТОЛ ---
+const desk = new THREE.Group();
+const deskTop = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.15, 1.5), mat.woodLight);
+deskTop.position.y = 1.4;
+deskTop.castShadow = true;
+desk.add(deskTop);
+
+const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.4, 0.1), mat.metal);
+leg1.position.set(-1.6, 0.7, -0.6);
+desk.add(leg1);
+const leg2 = leg1.clone(); leg2.position.set(1.6, 0.7, -0.6); desk.add(leg2);
+const leg3 = leg1.clone(); leg3.position.set(-1.6, 0.7, 0.6); desk.add(leg3);
+const leg4 = leg1.clone(); leg4.position.set(1.6, 0.7, 0.6); desk.add(leg4);
+
+desk.position.set(2.5, 0, -3.5);
+room.add(desk);
+
+// --- МОНИТОРЫ ---
+const monitor1 = new THREE.Group();
+const screen1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.05), mat.screen);
+screen1.position.y = 1.8;
+monitor1.add(screen1);
+const stand1 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.4, 0.1), mat.black);
+stand1.position.set(0, 1.5, 0);
+monitor1.add(stand1);
+const base1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.3), mat.black);
+base1.position.y = 1.48;
+monitor1.add(base1);
+monitor1.position.set(2, 0, -3.7);
+room.add(monitor1);
+
+const monitor2 = monitor1.clone();
+monitor2.position.set(3.2, 0, -3.7);
+room.add(monitor2);
+
+// --- КЛАВИАТУРА И МЫШЬ ---
+const keyboard = new THREE.Mesh(new THREE.BoxGeometry(1, 0.05, 0.4), mat.black);
+keyboard.position.set(2.5, 1.5, -3.2);
+room.add(keyboard);
+
+const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.3), mat.black);
+mouse.position.set(3.4, 1.5, -3.2);
+room.add(mouse);
+
+// --- СТУЛ ---
+const chair = new THREE.Group();
+const seat = new THREE.Mesh(new THREE.BoxGeometry(1, 0.15, 1), mat.black);
+seat.position.y = 1;
+chair.add(seat);
+const backrest = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.15), mat.black);
+backrest.position.set(0, 1.6, -0.45);
+chair.add(backrest);
+const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1, 8), mat.metal);
+chairBase.position.y = 0.5;
+chair.add(chairBase);
+chair.position.set(2.5, 0, -2);
+room.add(chair);
+
+// --- ПОЛКА НА СТЕНЕ ---
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.15, 0.6), mat.woodLight);
+shelf.position.set(-2.5, 2.5, -4.85);
+shelf.castShadow = true;
+room.add(shelf);
+
+// Книги на полке
+const bookColors = [mat.book1, mat.book2, mat.book3, mat.book4, mat.book1, mat.book3];
+for (let i = 0; i < 6; i++) {
+  const book = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.5, 0.4), bookColors[i]);
+  book.position.set(-3.3 + i * 0.3, 2.85, -4.85);
+  room.add(book);
+}
+
+// Фигурка на полке
+const figure = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.4, 8), mat.purple);
+figure.position.set(-1.8, 2.75, -4.85);
+room.add(figure);
+const figureHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 16), mat.orange);
+figureHead.position.set(-1.8, 3.1, -4.85);
+room.add(figureHead);
+
+// --- ПОСТЕРЫ ---
+const poster1 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster1);
+poster1.position.set(-3.5, 3, -4.85);
+room.add(poster1);
+
+const poster2 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster2);
+poster2.position.set(-1.8, 3, -4.85);
+room.add(poster2);
+
+const poster3 = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.6, 0.05), mat.poster3);
+poster3.position.set(3.5, 3, -4.85);
+room.add(poster3);
+
+// --- СKEЙТБОРД ---
+const skateboard = new THREE.Group();
+const deck = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 2), mat.orange);
+skateboard.add(deck);
+const wheel1 = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 16), mat.black);
+wheel1.rotation.z = Math.PI / 2;
+wheel1.position.set(0, -0.1, -0.7);
+skateboard.add(wheel1);
+const wheel2 = wheel1.clone(); wheel2.position.z = 0.7; skateboard.add(wheel2);
+skateboard.position.set(-4.5, 0.5, 0);
+skateboard.rotation.z = 0.1;
+room.add(skateboard);
+
+// --- РАСТЕНИЕ ---
+const plant = new THREE.Group();
+const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.25, 0.5, 16), mat.red);
+pot.position.y = 0.25;
+plant.add(pot);
+const leaves = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 16), mat.green);
+leaves.position.y = 0.8;
+plant.add(leaves);
+const leaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 16), mat.greenDark);
+leaf1.position.set(0.3, 1, 0.2);
+plant.add(leaf1);
+plant.position.set(4, 0, 3);
+room.add(plant);
+
+// --- КОВЁР ---
+const rug = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.05, 32), mat.rug);
+rug.position.set(0, 0.03, 1);
+rug.receiveShadow = true;
+room.add(rug);
+
+// --- ОДЕЖДА НА ПОЛУ ---
+const clothes1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.1, 0.6), mat.clothes);
+clothes1.position.set(-1, 0.05, 2);
+clothes1.rotation.y = 0.3;
+room.add(clothes1);
+
+const clothes2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.1, 0.5), mat.clothes2);
+clothes2.position.set(-0.5, 0.05, 2.5);
+clothes2.rotation.y = -0.5;
+room.add(clothes2);
+
+// --- ЛАМПА ---
+const lamp = new THREE.Group();
+const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16), mat.metal);
+lampBase.position.y = 0.05;
+lamp.add(lampBase);
+const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 8), mat.metal);
+lampPole.position.y = 1;
+lamp.add(lampPole);
+const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 16, 1, true), mat.orange);
+lampShade.position.y = 2;
+lamp.add(lampShade);
+lamp.position.set(-4, 0, 3);
+room.add(lamp);
+
+// --- НАУШНИКИ НА СТОЛЕ ---
+const headphones = new THREE.Group();
+const band = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.05, 8, 16, Math.PI), mat.black);
+band.position.y = 1.6;
+headphones.add(band);
+const ear1 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.1, 16), mat.black);
+ear1.position.set(-0.25, 1.5, 0);
+headphones.add(ear1);
+const ear2 = ear1.clone(); ear2.position.x = 0.25; headphones.add(ear2);
+headphones.position.set(1.5, 0, -3.5);
+room.add(headphones);
+
+// --- КРУЖКА ---
+const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 16), mat.white);
+mug.position.set(1.2, 1.6, -3.5);
+room.add(mug);
+const mugHandle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 16, Math.PI), mat.white);
+mugHandle.position.set(1.35, 1.6, -3.5);
+mugHandle.rotation.z = Math.PI / 2;
+room.add(mugHandle);
+
+// ============ ОСВЕЩЕНИЕ ============
+const ambientLight = new THREE.AmbientLight(0x404060, 0.5);
+scene.add(ambientLight);
+
+const mainLight = new THREE.DirectionalLight(0xfff0d0, 1);
+mainLight.position.set(10, 15, 10);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.width = 2048;
+mainLight.shadow.mapSize.height = 2048;
+mainLight.shadow.camera.left = -15;
+mainLight.shadow.camera.right = 15;
+mainLight.shadow.camera.top = 15;
+mainLight.shadow.camera.bottom = -15;
+scene.add(mainLight);
+
+// Неоновые источники света
+const pinkLight = new THREE.PointLight(0xff40a0, 2, 15);
+pinkLight.position.set(0, 4.5, -4);
+scene.add(pinkLight);
+
+const blueLight = new THREE.PointLight(0x40a0ff, 2, 15);
+blueLight.position.set(-4, 4.5, 0);
+scene.add(blueLight);
+
+const pinkLight2 = new THREE.PointLight(0xff40a0, 1.5, 12);
+pinkLight2.position.set(4, 4.5, 0);
+scene.add(pinkLight2);
+
+const lampLight = new THREE.PointLight(0xffaa40, 1.5, 8);
+lampLight.position.set(-4, 2.5, 3);
+scene.add(lampLight);
+
+// Свет от мониторов
+const screenLight1 = new THREE.PointLight(0x4080ff, 1, 5);
+screenLight1.position.set(2, 2, -3.5);
+scene.add(screenLight1);
+
+const screenLight2 = new THREE.PointLight(0x4080ff, 1, 5);
+screenLight2.position.set(3.2, 2, -3.5);
+scene.add(screenLight2);
+
+// ============ ПЕРЕКЛЮЧЕНИЕ СТЕН ============
+const walls = {
+  all: [backWall, leftWall, rightWall, frontWall],
+  back: [backWall],
+  floor: []
+};
+
+document.querySelectorAll('.option').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.option').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    const mode = opt.dataset.mode;
+    
+    // Скрываем все стены
+    [backWall, leftWall, rightWall, frontWall].forEach(w => w.visible = false);
+    
+    // Показываем нужные
+    if (mode === 'all') {
+      [backWall, leftWall, rightWall, frontWall].forEach(w => w.visible = true);
+    } else if (mode === 'back') {
+      backWall.visible = true;
+    }
+    // floor = только пол, все стены скрыты
+  });
+});
+
+// ============ АНИМАЦИЯ ============
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// ============ РЕСАЙЗ ============
+window.addEventListener('resize', () => {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.left = -frustum * aspect;
+  camera.right = frustum * aspect;
+  camera.top = frustum;
+  camera.bottom = -frustum;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"480c9d8468c44ad3bed3c74fbcc6d6f3","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
